@@ -2,14 +2,17 @@ import ngrams.TimeSeries;
 
 import org.junit.jupiter.api.Test;
 
+import java.sql.Time;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import static com.google.common.truth.Truth.assertThat;
 
-/** Unit Tests for the TimeSeries class.
- *  @author Josh Hug
+/**
+ * Unit Tests for the TimeSeries class.
+ *
+ * @author Josh Hug
  */
 public class TimeSeriesTest {
     @Test
@@ -54,5 +57,26 @@ public class TimeSeriesTest {
 
         assertThat(totalPopulation.years()).isEmpty();
         assertThat(totalPopulation.data()).isEmpty();
+    }
+
+    @Test
+    public void testDivideOperation() {
+        TimeSeries numerator = new TimeSeries();
+        numerator.put(1991, 10.0);
+        numerator.put(1992, 8.0);
+        numerator.put(1993, 0.0);
+
+        TimeSeries denominator = new TimeSeries();
+        denominator.put(1990, 2.0);
+        denominator.put(1991, 3.0);
+        denominator.put(1992, 2.0);
+        denominator.put(1993, 5.0);
+
+        TimeSeries result = numerator.dividedBy(denominator);
+
+        assertThat(result.years()).containsExactly(1991, 1992, 1993).inOrder();
+        assertThat(result.get(1991)).isWithin(1E-10).of(3.3333333333333335);
+        assertThat(result.get(1992)).isWithin(1E-10).of(4.0);
+        assertThat(result.get(1993)).isWithin(1E-10).of(0.0);
     }
 } 
