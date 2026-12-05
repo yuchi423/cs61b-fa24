@@ -41,6 +41,12 @@ public class TimeSeries extends TreeMap<Integer, Double> {
         }
     }
 
+
+    public TimeSeries(int year, double value){
+        super();
+        this.put(year, value);
+    }
+
     /**
      * Returns all years for this time series in ascending order.
      */

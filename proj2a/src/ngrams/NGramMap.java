@@ -1,6 +1,10 @@
 package ngrams;
 
+import java.sql.Time;
 import java.util.Collection;
+import java.util.HashMap;
+
+import edu.princeton.cs.algs4.In;
 
 import static ngrams.TimeSeries.MAX_YEAR;
 import static ngrams.TimeSeries.MIN_YEAR;
@@ -8,7 +12,7 @@ import static ngrams.TimeSeries.MIN_YEAR;
 /**
  * An object that provides utility methods for making queries on the
  * Google NGrams dataset (or a subset thereof).
- *
+ * <p>
  * An NGramMap stores pertinent data from a "words file" and a "counts
  * file". It is not a map in the strict sense, but it does provide additional
  * functionality.
@@ -17,13 +21,48 @@ import static ngrams.TimeSeries.MIN_YEAR;
  */
 public class NGramMap {
 
-    // TODO: Add any necessary static/instance variables.
+    private HashMap<String, TimeSeries> wordCounts = new HashMap<>(); // 记录某个word，以及它在各年对应出现的次数
+    private TimeSeries ts_counts = new TimeSeries(); //记录每年年所有单词的总次数
 
     /**
      * Constructs an NGramMap from WORDSFILENAME and COUNTSFILENAME.
      */
     public NGramMap(String wordsFilename, String countsFilename) {
-        // TODO: Fill in this constructor. See the "NGramMap Tips" section of the spec for help.
+        In in_words = new In(wordsFilename);
+        In in_counts = new In(countsFilename);
+
+         /*
+        难点：如何保证wordCounts的key为某个单词的情况下，不断往里面加入新的TimeSeries记录？
+        wordCounts.put()要制定某个具体的word的key，以及这个word对应的timeSeries
+        这个word对应的TimeSeries从哪来？现在的想法是ts_words
+        这有什么问题？ts_words不知道谁属于谁。-->ts_words本身也作为一种hashmap记录单词信息？
+        -->那直接put进入wordcount不就行了吗？干嘛留着ts_words？
+         */
+        while (!in_words.isEmpty()) {
+            String nextLine = in_words.readLine();
+            String[] splitLine = nextLine.split("\t");
+
+            String word = splitLine[0];
+            int year = Integer.parseInt(splitLine[1]);
+            double counts = Double.parseDouble(splitLine[2]);
+
+            if (wordCounts.containsKey(word)) {
+                wordCounts.get(word).put(year, counts);
+            } else {
+                wordCounts.put(word, new TimeSeries(year, counts));
+            }
+        }
+
+        while (!in_counts.isEmpty()) {
+            String nextLine = in_counts.readLine();
+            String[] splitLine = nextLine.split(",");
+
+            int year = Integer.parseInt(splitLine[0]);
+            double counts = Double.parseDouble(splitLine[1]);
+
+            ts_counts.put(year, counts);
+        }
+
     }
 
     /**
@@ -34,8 +73,12 @@ public class NGramMap {
      * returns an empty TimeSeries.
      */
     public TimeSeries countHistory(String word, int startYear, int endYear) {
-        // TODO: Fill in this method.
-        return null;
+        if (!wordCounts.containsKey(word)) return new TimeSeries();
+
+        TimeSeries ts = wordCounts.get(word);
+        TimeSeries res = new TimeSeries(ts, startYear, endYear);
+
+        return res;
     }
 
     /**
@@ -45,16 +88,20 @@ public class NGramMap {
      * is not in the data files, returns an empty TimeSeries.
      */
     public TimeSeries countHistory(String word) {
-        // TODO: Fill in this method.
-        return null;
+        if (!wordCounts.containsKey(word)) return new TimeSeries();
+        
+        TimeSeries ts = wordCounts.get(word);
+        TimeSeries res = new TimeSeries();
+
+        return res.plus(ts);
     }
 
     /**
      * Returns a defensive copy of the total number of words recorded per year in all volumes.
      */
     public TimeSeries totalCountHistory() {
-        // TODO: Fill in this method.
-        return null;
+        TimeSeries ts = new TimeSeries(ts_counts, MIN_YEAR, MAX_YEAR); //选择最大最小年份之外的时间过滤，相当于原样复制无过滤
+        return ts;
     }
 
     /**
@@ -63,8 +110,12 @@ public class NGramMap {
      * TimeSeries.
      */
     public TimeSeries weightHistory(String word, int startYear, int endYear) {
-        // TODO: Fill in this method.
-        return null;
+        if (!wordCounts.containsKey(word)) return new TimeSeries();
+
+        TimeSeries counts = new TimeSeries(ts_counts, startYear, endYear); //denominator
+        TimeSeries words = new TimeSeries(wordCounts.get(word), startYear, endYear); //numerator
+
+        return words.dividedBy(counts);
     }
 
     /**
@@ -73,8 +124,12 @@ public class NGramMap {
      * TimeSeries.
      */
     public TimeSeries weightHistory(String word) {
-        // TODO: Fill in this method.
-        return null;
+        if (!wordCounts.containsKey(word)) return new TimeSeries();
+
+        TimeSeries counts = new TimeSeries(ts_counts, MIN_YEAR, MAX_YEAR);
+        TimeSeries words = new TimeSeries(wordCounts.get(word), MIN_YEAR, MAX_YEAR);
+
+        return words.dividedBy(counts);
     }
 
     /**
@@ -82,10 +137,12 @@ public class NGramMap {
      * ENDYEAR, inclusive of both ends. If a word does not exist in this time frame, ignore it
      * rather than throwing an exception.
      */
-    public TimeSeries summedWeightHistory(Collection<String> words,
-                                          int startYear, int endYear) {
-        // TODO: Fill in this method.
-        return null;
+    public TimeSeries summedWeightHistory(Collection<String> words, int startYear, int endYear) {
+        TimeSeries ts = new TimeSeries();
+        for (String word : words) {
+            ts = ts.plus(weightHistory(word, startYear, endYear));
+        }
+        return ts;
     }
 
     /**
@@ -93,10 +150,10 @@ public class NGramMap {
      * exist in this time frame, ignore it rather than throwing an exception.
      */
     public TimeSeries summedWeightHistory(Collection<String> words) {
-        // TODO: Fill in this method.
-        return null;
+        TimeSeries ts = new TimeSeries();
+        for (String word : words) {
+            ts = ts.plus(weightHistory(word));
+        }
+        return ts;
     }
-
-    // TODO: Add any private helper methods.
-    // TODO: Remove all TODO comments before submitting.
 }
