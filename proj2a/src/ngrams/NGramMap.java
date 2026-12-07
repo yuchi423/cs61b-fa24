@@ -89,7 +89,7 @@ public class NGramMap {
      */
     public TimeSeries countHistory(String word) {
         if (!wordCounts.containsKey(word)) return new TimeSeries();
-        
+
         TimeSeries ts = wordCounts.get(word);
         TimeSeries res = new TimeSeries();
 
@@ -155,5 +155,13 @@ public class NGramMap {
             ts = ts.plus(weightHistory(word));
         }
         return ts;
+    }
+
+    public HashMap<String, TimeSeries> getWordCounts() {
+        return wordCounts;
+    }
+
+    public TimeSeries getTsCounts() {
+        return ts_counts;
     }
 }
