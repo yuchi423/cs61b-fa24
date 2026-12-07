@@ -14,7 +14,7 @@ import java.util.List;
 public class HistoryTextHandler extends NgordnetQueryHandler {
     private NGramMap map;
 
-    public HistoryTextHandler(NGramMap map){
+    public HistoryTextHandler(NGramMap map) {
         this.map = map;
     }
 
@@ -23,9 +23,11 @@ public class HistoryTextHandler extends NgordnetQueryHandler {
         String response = "";
 
         HashMap<String, TimeSeries> wordCounts = map.getWordCounts();
+        int startYear = q.startYear();
+        int endYear = q.endYear();
 
-        for(String word : wordCounts.keySet()){
-            TimeSeries ts = map.weightHistory(word);
+        for (String word : wordCounts.keySet()) {
+            TimeSeries ts = map.weightHistory(word, startYear, endYear);
 
             response += word;
             response += ": ";
